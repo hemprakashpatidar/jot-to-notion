@@ -1,0 +1,109 @@
+{
+  "routes": [
+    {
+      "name": "expense",
+      "title": "Expenses",
+      "description": "Money spent or received.",
+      "database": "EXPENSES_DB_ID",
+      "label": "Expense: {Expense} {Amount}",
+      "review_when": "the amount is in a currency other than the default currency",
+      "fields": {
+        "Expense": {
+          "type": "title",
+          "describe": "short merchant or what it was for, e.g. \"Swiggy dinner\""
+        },
+        "Amount": {
+          "type": "number",
+          "describe": "positive number",
+          "required": true
+        },
+        "Type": {
+          "type": "select",
+          "options": ["Expense", "Income"],
+          "describe": "Income if money was received, else Expense",
+          "default": "Expense"
+        },
+        "Category": {
+          "type": "select",
+          "options": [
+            "Food & Dining", "Groceries", "Transportation", "Shopping", "Entertainment",
+            "Bills & Utilities", "Healthcare", "Travel", "Education", "Other"
+          ],
+          "describe": "closest category",
+          "default": "Other"
+        },
+        "Payment Method": {
+          "type": "select",
+          "options": [
+            "Cash", "UPI", "Credit Card", "Debit Card", "PhonePe", "Google Pay", "Paytm",
+            "Bank Transfer", "Wallet", "Other"
+          ],
+          "describe": "only if mentioned; if a payment app is named (PhonePe, Paytm, GPay) use the app"
+        },
+        "Date": {
+          "type": "date",
+          "describe": "the capture date unless the note says otherwise",
+          "default": "{captured}"
+        }
+      }
+    },
+    {
+      "name": "movie",
+      "title": "Watchlist",
+      "description": "A movie or TV show to watch.",
+      "database": "WATCHLIST_DB_ID",
+      "label": "Watchlist: {Title}",
+      "fields": {
+        "Title": {
+          "type": "title",
+          "describe": "the canonical title with proper capitalisation"
+        },
+        "Type": {
+          "type": "select",
+          "options": ["Movie", "Show"],
+          "default": "Movie"
+        },
+        "Year": {
+          "type": "number",
+          "describe": "only if you are sure which title is meant"
+        },
+        "Note": {
+          "type": "rich_text",
+          "describe": "anything else, e.g. who recommended it or where it streams"
+        }
+      },
+      "fixed": {
+        "Status": {"type": "select", "value": "To watch", "options": ["To watch", "Watching", "Watched"]}
+      },
+      "setup_only": {
+        "Added": {"created_time": {}}
+      }
+    },
+    {
+      "name": "todo",
+      "title": "Todos",
+      "description": "Something to do.",
+      "database": "TODOS_DB_ID",
+      "label": "Todo: {Task}",
+      "fields": {
+        "Task": {
+          "type": "title",
+          "describe": "short imperative, e.g. \"Call dentist\""
+        },
+        "Due": {
+          "type": "date",
+          "describe": "only if a deadline is mentioned"
+        },
+        "Priority": {
+          "type": "select",
+          "options": ["High", "Medium", "Low"],
+          "describe": "High only if the note signals urgency, Low if it says someday/whenever, else Medium",
+          "default": "Medium"
+        }
+      },
+      "fixed": {
+        "Status": {"type": "select", "value": "To do", "options": ["To do", "Doing", "Done"]}
+      }
+    }
+  ]
+}

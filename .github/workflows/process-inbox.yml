@@ -1,0 +1,56 @@
+name: Process inbox
+
+on:
+  schedule:
+    # Wakes up every hour; the "when" job below decides whether this is one of your RUN_HOURS.
+    # At :30 UTC, which is the top of the hour in IST. GitHub may start a few minutes late.
+    - cron: "30 * * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Classify only, write nothing to Notion
+        type: boolean
+        default: false
+
+# A manual run and a scheduled run must not process the same notes at once
+concurrency:
+  group: inbox
+  cancel-in-progress: false
+
+jobs:
+  when:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          # Repository variables (Settings -> Secrets and variables -> Actions -> Variables)
+          RUN_HOURS: ${{ vars.RUN_HOURS || '23' }}        # local hours, e.g. "9,14,19,23"
+          TIMEZONE: ${{ vars.TIMEZONE || 'Asia/Kolkata' }}
+        run: |
+          if [ "$EVENT" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          now=$(TZ="$TIMEZONE" date +%-H)
+          for h in ${RUN_HOURS//,/ }; do
+            if [ "$((10#$h))" -eq "$now" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; fi
+          done
+          echo "Local hour $now ($TIMEZONE), run hours $RUN_HOURS"
+
+  route:
+    needs: when
+    if: needs.when.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python process_inbox.py ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          # Every secret and variable is passed through, so a new route only needs a new secret
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+          VARS_JSON: ${{ toJSON(vars) }}

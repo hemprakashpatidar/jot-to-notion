@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jot-to-notion"
+version = "0.1.0"
+description = "Jot quick notes into a Notion Inbox; an LLM files them into the right Notion databases."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["requests>=2.31"]
+keywords = ["notion", "gemini", "llm", "github-actions", "ios-shortcuts", "productivity"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+jot-to-notion = "jot_to_notion.__main__:main"
+
+[tool.setuptools]
+packages = ["jot_to_notion", "jot_to_notion.llm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B904"]

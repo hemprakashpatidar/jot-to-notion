@@ -73,7 +73,7 @@ pip install -r requirements.txt
 2. Create an empty page, e.g. "Life Inbox". Open its **··· → Connections**, then add your integration.
 3. Create the Inbox and one database per route on that page:
    ```bash
-   NOTION_TOKEN=ntn_xxx python setup_notion.py "https://www.notion.so/Life-Inbox-<page id>"
+   NOTION_TOKEN=ntn_xxx python -m jot_to_notion setup "https://www.notion.so/Life-Inbox-<page id>"
    ```
    It prints `INBOX_DB_ID=...` plus one ID per route.
 
@@ -83,8 +83,8 @@ pip install -r requirements.txt
 ```bash
 cp .env.example .env   # fill in the token, Gemini key and IDs
 set -a && source .env && set +a
-python process_inbox.py --dry-run   # shows what it would do, writes nothing
-python process_inbox.py
+python -m jot_to_notion --dry-run   # shows what it would do, writes nothing
+python -m jot_to_notion
 ```
 Add a few rows to the Inbox by hand first so there is something to process.
 
@@ -158,20 +158,20 @@ Each entry in [`routes.json`](routes.json) is one thing a note can become. For e
 ```
 
 Then:
-1. Create the database: run `setup_notion.py` again with `--skip` for the routes you already have (it also creates a new Inbox, which you can delete), or create it by hand with matching properties.
+1. Create the database: run `python -m jot_to_notion setup <page> --no-inbox --skip expense --skip movie --skip todo` (skip every route you already have), or create it by hand with matching properties.
 2. Add its ID as a secret named after `database` (here `BOOKS_DB_ID`). The workflow passes every secret through, so you don't need to edit it.
 
 | Key | Meaning |
 |---|---|
 | `name` | Lowercase id, used in the prompt (`book`) |
-| `title` | Database name `setup_notion.py` creates |
+| `title` | Name of the database `setup` creates |
 | `description` | Tells the model what belongs here. Be specific |
 | `database` | Name of the env var / secret holding the database ID |
 | `label` | Text for *Routed to* and the push, with `{Field}` placeholders |
 | `review_when` | Optional rule. When it holds, the note goes to **Needs review** instead |
 | `fields` | Properties the model fills. `type` is `title` (exactly one), `rich_text`, `number`, `select`, `multi_select`, `date`, `checkbox` or `url`. Optional: `describe`, `options` (for selects), `default`, `required` |
 | `fixed` | Properties set to the same `value` on every row, e.g. a Status |
-| `setup_only` | Raw Notion property schemas only `setup_notion.py` uses, e.g. `{"Added": {"created_time": {}}}` |
+| `setup_only` | Raw Notion property schemas only `setup` uses, e.g. `{"Added": {"created_time": {}}}` |
 
 Defaults and fixed values can use `{captured}` (the note's date), `{note}` (its text) and `${ENV_VAR}`. For example, an expense app that needs a user id on each row could use `"fixed": {"userId": {"type": "rich_text", "value": "${EXPENSE_USER_ID}"}}`.
 
@@ -184,6 +184,7 @@ Set these in `.env` for local runs, or as GitHub **Variables** (or Secrets) for 
 | `RUN_HOURS` | `23` | Local hours to run at, comma-separated, e.g. `9,14,19,23` (Actions only) |
 | `TIMEZONE` | `Asia/Kolkata` | Used for run hours and to read dates like "yesterday" or "friday" |
 | `DEFAULT_CURRENCY` | `INR` | Currency the model assumes |
+| `LLM_PROVIDER` | `gemini` | Which model provider to use. Only `gemini` today, more coming |
 | `GEMINI_MODEL` | `gemini-2.5-flash` | Any Gemini model with JSON output |
 | `NTFY_TOPIC` | *(none)* | ntfy.sh topic for push summaries |
 | `ROUTES_FILE` | `routes.json` | Use a different routes file |
@@ -196,6 +197,22 @@ Set these in `.env` for local runs, or as GitHub **Variables** (or Secrets) for 
 - [ ] A one-command setup for new routes
 
 Have an idea? [Open an issue](../../issues).
+
+## Project structure
+
+```
+jot_to_notion/
+├── __main__.py      # command line: run, --dry-run, setup
+├── config.py        # env vars, loading and checking routes.json
+├── notion.py        # Notion API client
+├── prompt.py        # prompt and JSON schema built from the routes
+├── router.py        # turns model output into Notion rows; review rules
+├── notify.py        # ntfy push summary
+├── setup_notion.py  # creates the Notion databases
+└── llm/             # one module per model provider (gemini.py today)
+tests/               # offline tests, no API keys needed
+routes.json          # what a note can become
+```
 
 ## Contributing
 

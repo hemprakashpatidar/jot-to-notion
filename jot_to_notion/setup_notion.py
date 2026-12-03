@@ -1,17 +1,9 @@
-"""One-time setup: create the Inbox and one database per route in routes.json.
+"""One-time setup: create the Inbox and one database per route in routes.json."""
 
-    NOTION_TOKEN=ntn_... python setup_notion.py <link or id of a Notion page>
-    NOTION_TOKEN=ntn_... python setup_notion.py <page> --skip expense   # you already have that database
-
-The page must be shared with your integration (page ··· menu -> Connections).
-Prints the database IDs to put in your .env and GitHub secrets.
-"""
-
-import argparse
 import re
 import sys
 
-from process_inbox import load_routes, notion
+from .notion import notion
 
 COLORS = ["blue", "green", "yellow", "orange", "red", "purple", "pink", "brown", "gray", "default"]
 
@@ -52,7 +44,7 @@ def page_id(link):
     return ids[-1].replace("-", "")
 
 
-def create(parent, name, properties):
+def create_database(parent, name, properties):
     db = notion("POST", "/databases", {
         "parent": {"type": "page_id", "page_id": parent},
         "title": [{"text": {"content": name}}],
@@ -61,28 +53,18 @@ def create(parent, name, properties):
     return db["id"].replace("-", "")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("page", help="link or id of the Notion page to create the databases on")
-    parser.add_argument("--skip", action="append", default=[], metavar="ROUTE",
-                        help="don't create this route's database (use your existing one); repeatable")
-    args = parser.parse_args()
-
-    routes = load_routes()
-    unknown = set(args.skip) - {r["name"] for r in routes}
+def run(routes, page, skip=(), inbox=True):
+    unknown = set(skip) - {r["name"] for r in routes}
     if unknown:
         sys.exit(f"No such route: {', '.join(sorted(unknown))}")
-    parent = page_id(args.page)
+    parent = page_id(page)
 
     print("Add these to .env and to your GitHub repo secrets:\n")
-    print(f"INBOX_DB_ID={create(parent, 'Inbox', INBOX)}")
+    if inbox:
+        print(f"INBOX_DB_ID={create_database(parent, 'Inbox', INBOX)}")
     for route in routes:
-        if route["name"] in args.skip:
+        if route["name"] in skip:
             print(f"# {route['database']}: skipped, use your existing database's ID")
             continue
         name = route.get("title") or route["name"].replace("_", " ").title()
-        print(f"{route['database']}={create(parent, name, route_properties(route))}")
-
-
-if __name__ == "__main__":
-    main()
+        print(f"{route['database']}={create_database(parent, name, route_properties(route))}")

@@ -59,7 +59,11 @@ Needs review: paid 20 dollars for hosting (amount is in USD)
 You need a Notion account, a GitHub account and a free [Gemini API key](https://aistudio.google.com/apikey).
 
 ### 1. Get the code
-Click **Fork** (or **Use this template**) at the top of this page. Then clone your copy:
+Click **Use this template → Create a new repository** at the top of this page and set it to **Private**.
+
+> **Keep your copy private, and don't fork.** Each run prints your notes in the Actions log, and anyone can read the logs of a public repository. Forks of a public repository are always public. Fork only to contribute code.
+
+Then clone your copy:
 
 ```bash
 git clone https://github.com/<you>/jot-to-notion.git
@@ -89,12 +93,14 @@ python -m jot_to_notion
 Add a few rows to the Inbox by hand first so there is something to process.
 
 ### 4. GitHub Actions
-1. In your fork, go to **Settings → Secrets and variables → Actions**.
+1. In your private repository, go to **Settings → Secrets and variables → Actions**.
 2. Under **Secrets**, add `NOTION_TOKEN`, `GEMINI_API_KEY`, `INBOX_DB_ID` and each route's database ID (`EXPENSES_DB_ID`, `WATCHLIST_DB_ID`, `TODOS_DB_ID`). Add `NTFY_TOPIC` too if you set up step 6.
 3. Under **Variables**, optionally set `RUN_HOURS`, `TIMEZONE`, `DEFAULT_CURRENCY` (see [Settings](#settings)).
-4. Go to **Actions**, enable workflows for your fork, then **Process inbox → Run workflow** to test it now. Tick *dry run* first if you like.
+4. Go to **Actions → Process inbox → Run workflow** to test it now. Tick *dry run* first if you like.
 
-By default it runs **once a day at 23:00** in your timezone. To run more often, set the `RUN_HOURS` variable, e.g. `9,14,19,23`. No need to edit the workflow.
+By default it runs **once a day at 23:00** in your timezone. To run more often, set the `RUN_HOURS` variable, e.g. `9,14,19,23`. No need to edit the workflow. Scheduled runs fail until the secrets are set.
+
+To check the time, the workflow wakes up every hour. That uses roughly 750 of the 2,000 free Actions minutes a private repository gets each month on GitHub Free.
 
 > GitHub pauses scheduled workflows in repositories with no activity for 60 days. If yours stops, re-enable it on the Actions tab.
 

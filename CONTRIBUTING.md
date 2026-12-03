@@ -25,7 +25,7 @@ CI runs `ruff check` and `pytest` on every pull request.
 
 Providers live in `jot_to_notion/llm/`, one module each. Adding OpenAI, Claude, Ollama or another provider takes three steps:
 
-1. Create `jot_to_notion/llm/<name>.py` with `generate(prompt, schema)`. It gets the prompt text and a JSON Schema (lowercase types) for the list of actions, and returns the parsed JSON list. See `gemini.py`.
+1. Create `jot_to_notion/llm/<name>.py` with `generate(prompt, schema)`. It gets the prompt text and a schema (JSON Schema with lowercase types, plus `nullable`) for the list of actions, and returns the parsed JSON list. See `gemini.py`.
 2. Add it to `PROVIDERS` in `jot_to_notion/llm/__init__.py`.
 3. Document its env vars (API key, model) in the README's Settings table.
 

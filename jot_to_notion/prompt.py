@@ -12,7 +12,8 @@ Resolve relative dates ("yesterday", "by friday", "next week") against the captu
 One note can contain several actions ("paid 300 for lunch, add Dune to watchlist"): return one action per thing, \
 each with that note's index.
 
-Kinds. For each action set "kind" and fill only the fields that start with that kind's name:
+Kinds. For each action set "kind" and fill \
+only the fields that start with that kind's name (null if the note doesn't say):
 {kinds}
 - unknown: fits none of the above.
 
@@ -53,21 +54,33 @@ def build_prompt(notes, routes, currency):
     return PROMPT.format(currency=currency, kinds=describe_routes(routes), notes=listing)
 
 
+def field_schema(spec):
+    prop = {"type": JSON_TYPES[spec["type"]]}
+    if spec["type"] == "select":
+        prop["enum"] = list(spec["options"])
+    if spec["type"] == "multi_select":
+        prop["items"] = {"type": "string", "enum": list(spec["options"])}
+    if spec["type"] != "title" and not spec.get("required"):
+        prop["nullable"] = True
+    return prop
+
+
 def build_schema(routes):
-    """JSON Schema (lowercase types) for the list of actions the model must return."""
-    props = {
-        "note": {"type": "integer"},
-        "kind": {"type": "string", "enum": [r["name"] for r in routes] + ["unknown"]},
-        "confidence": {"type": "number"},
-        "review_reason": {"type": "string"},
-    }
-    for r in routes:
-        for fname, spec in r["fields"].items():
-            prop = {"type": JSON_TYPES[spec["type"]]}
-            if spec["type"] == "select":
-                prop["enum"] = list(spec["options"])
-            if spec["type"] == "multi_select":
-                prop["items"] = {"type": "string", "enum": list(spec["options"])}
-            props[field_key(r, fname)] = prop
-    return {"type": "array", "items": {"type": "object", "properties": props,
-                                       "required": ["note", "kind", "confidence"]}}
+    """Schema (lowercase types, "nullable" for empty values) for the list of actions the model must return.
+
+    Each kind is its own object with every field required (but nullable). With one flat object of
+    optional fields, models skip fields and fill in ones that belong to other kinds.
+    """
+    def action(kind, fields):
+        props = {
+            "note": {"type": "integer"},
+            "kind": {"type": "string", "enum": [kind]},
+            **fields,
+            "review_reason": {"type": "string", "nullable": True},
+            "confidence": {"type": "number"},
+        }
+        return {"type": "object", "properties": props, "required": list(props)}
+
+    kinds = [action(r["name"], {field_key(r, f): field_schema(spec) for f, spec in r["fields"].items()})
+             for r in routes]
+    return {"type": "array", "items": {"anyOf": kinds + [action("unknown", {})]}}
